@@ -1,0 +1,57 @@
+EcoTech — Evidencias del uso de inteligencia artificial
+Gustavo Adolfo Morales Díaz
+Programación Orientada a Objetos, INACAP Temuco
+
+Mi punto de partida
+
+Ya tenía creada la base de datos ecotech.db y contaba con tres programas de
+Python que funcionaban por separado. Uno permitía registrar usuarios e iniciar
+sesión, otro consultaba el clima de Temuco y el tercero consultaba el dólar y
+el euro. La IA me ayudó a integrar esos programas con mi base de datos SQLite
+para guardar las consultas y recuperar después el historial de cada usuario.
+
+Qué le pedí a la IA
+
+Mi consulta a ChatGPT fue:
+“tengo creada la base de datos solo me falta guardar los datos y por consultarlos ya tengo mis 3 programas creados ayúdame y coméntame a modo de aprendizaje”
+
+También pedí mantener el clima y las divisas en archivos separados y tener
+un solo programa general. Esa organización me permite seguir el recorrido de
+cada consulta desde la opción del menú hasta la tabla donde queda guardada.
+
+Cómo quedó la integración
+
+1. Inicio de sesión (programa_general.py)
+   Mi login inicial usaba bcrypt y guardaba los usuarios en un diccionario.
+   Al cerrar Python se perdían las cuentas. Con ayuda de la IA integré el
+   registro con la tabla usuarios. Al iniciar sesión, el programa recupera
+   el hash guardado y comprueba la contraseña con bcrypt.checkpw(). Si
+   coincide, login() devuelve el ID de la cuenta. El menú usa ese ID para
+   asociar las nuevas consultas con la persona que inició sesión.
+
+2. Clima de Temuco (clima.py)
+   El programa original mostraba la medición de Open-Meteo. En la versión
+   integrada, guardar_clima() recibe la conexión y el ID del usuario. Valida
+   la medición y ejecuta un INSERT en consultas_clima con la ciudad, fecha
+   del dato, temperatura, humedad, estado del tiempo, fuente y usuario.
+   Antes, un código meteorológico desconocido aparecía como “Sin descripción”.
+   Ahora se comprueba que exista en el diccionario antes de guardar el dato.
+
+3. Dólar y euro (CalcularDivisa.py)
+   La primera versión mostraba las cotizaciones en pantalla. En la versión
+   integrada, guardar_divisas() consulta las dos monedas y reúne los resultados
+   antes de escribirlos. Con executemany() y una transacción se guardan juntos
+   en consultas_divisas. Esta decisión evita dejar un informe a medias si se
+   obtiene el dólar y falla la consulta del euro.
+
+4. Lectura del historial (programa_general.py)
+   mostrar_historial() usa SELECT para leer las dos tablas. UNION ALL reúne
+   las consultas de clima y divisas en una sola lista. En ambas consultas,
+   WHERE usuario_id = ? limita los resultados al usuario de la sesión. El
+   signo de interrogación es un parámetro: SQLite recibe el ID por separado.
+
+
+La parte que necesitaba entender era cómo relacionar el login con lo que se
+guarda. Por ejemplo, cuando consulto el clima, el programa ya conoce mi ID
+porque inicié sesión. Ese mismo ID se escribe con la medición y luego permite
+recuperarla en mi historial, incluso después de cerrar y abrir el programa.
